@@ -5,7 +5,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models.orm_models import SourceFormat, User
+from app.models.orm_models import Activity, SourceFormat, User
 from app.schemas.telemetry_schema import (
     ConflictMode,
     ManualActivityInput,
@@ -162,3 +162,39 @@ def log_manual_activity(
                 "conflicts": conflict_err.conflicts,
             },
         ) from conflict_err
+
+
+@router.get("/activities", status_code=status.HTTP_200_OK)
+def list_my_normalized_activities(
+    limit: int = Query(default=25, ge=1, le=100),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Returns authenticated user's normalized telemetry activities for the React UI (Week 5)."""
+    rows = (
+        db.query(Activity)
+        .filter(Activity.user_id == current_user.id)
+        .order_by(Activity.start_time_utc.desc())
+        .limit(limit)
+        .all()
+    )
+    return {
+        "user_id": current_user.id,
+        "count": len(rows),
+        "activities": [
+            {
+                "id": row.id,
+                "source_format": row.source_format.value,
+                "activity_type": row.activity_type,
+                "start_time_utc": row.start_time_utc.isoformat(),
+                "end_time_utc": row.end_time_utc.isoformat(),
+                "duration_minutes": row.duration_minutes,
+                "active_calories_kcal": row.active_calories_kcal,
+                "avg_heart_rate_bpm": row.avg_heart_rate_bpm,
+                "sleep_duration_minutes": row.sleep_duration_minutes,
+                "hrv_rmssd_ms": row.hrv_rmssd_ms,
+                "biometric_points_count": len(row.biometrics),
+            }
+            for row in rows
+        ],
+    }
