@@ -6,10 +6,11 @@ import FileDropzone from "./components/FileDropzone";
 import ManualEntryForm from "./components/ManualEntryForm";
 import AthleteProfileCard from "./components/AthleteProfileCard";
 import NormalizedActivityTable from "./components/NormalizedActivityTable";
+import AthleteDashboard from "./pages/AthleteDashboard";
 
 export default function App() {
   const [user, setUser] = useState(null);
-  const [activeTab, setActiveTab] = useState("sync");
+  const [activeTab, setActiveTab] = useState("dashboard");
   const [activities, setActivities] = useState([]);
   const [loadingFeed, setLoadingFeed] = useState(false);
 
@@ -19,7 +20,7 @@ export default function App() {
       const res = await apiClient.get("/api/v1/ingest/activities");
       setActivities(res.data.activities || []);
     } catch {
-      // Ignore if session expired
+      // Ignore expired token
     } finally {
       setLoadingFeed(false);
     }
@@ -61,6 +62,8 @@ export default function App() {
       <main className="mx-auto max-w-6xl px-4 py-8">
         {!user ? (
           <AuthGate onAuthenticated={setUser} />
+        ) : activeTab === "dashboard" ? (
+          <AthleteDashboard activities={activities} onDataSeeded={fetchActivities} />
         ) : activeTab === "profile" ? (
           <AthleteProfileCard user={user} onProfileUpdated={setUser} />
         ) : (
@@ -73,7 +76,10 @@ export default function App() {
               <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
                 <p className="text-xs text-slate-400">Cumulative Active Calories</p>
                 <p className="mt-1 text-2xl font-bold text-emerald-400">
-                  {totalCalories.toFixed(0)} <span className="text-sm font-normal text-slate-400">/ {user.target_daily_active_calories} kcal daily goal</span>
+                  {totalCalories.toFixed(0)}{" "}
+                  <span className="text-sm font-normal text-slate-400">
+                    / {user.target_daily_active_calories} kcal daily goal
+                  </span>
                 </p>
               </div>
               <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">

@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.database import engine, SessionLocal
 from app.models.orm_models import Base, User, UserRole
-from app.routers import auth, ingest
+from app.routers import dashboard, auth, ingest
 from app.services.security import hash_password
 
 
@@ -44,10 +44,12 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(ingest.router)
+app.include_router(dashboard.router)
 app.include_router(ingest.secured_upload_router)
 
 
 @app.get("/health", tags=["System"])
 def health_check():
     return {"status": "healthy", "service": settings.app_name, "version": "0.4.0"}
+
 

@@ -1,8 +1,9 @@
 ﻿import React from "react";
-import { Activity, LogOut, ShieldCheck, UploadCloud, UserCheck } from "lucide-react";
+import { Activity, BarChart3, LogOut, ShieldCheck, UploadCloud, UserCheck } from "lucide-react";
 
 export default function Navbar({ activeTab, onSelectTab, user, onLogout }) {
   const navItems = [
+    { id: "dashboard", label: "Athlete Dashboard", icon: BarChart3 },
     { id: "sync", label: "Data Sync & Upload", icon: UploadCloud },
     { id: "profile", label: "Athlete Profile (FR3)", icon: UserCheck },
   ];
@@ -17,14 +18,14 @@ export default function Navbar({ activeTab, onSelectTab, user, onLogout }) {
           <div>
             <span className="text-lg font-bold tracking-tight text-white">OmniFit Sync</span>
             <span className="ml-2 rounded bg-emerald-500/20 px-2 py-0.5 text-xs font-medium text-emerald-300">
-              v0.5 Prototype
+              v0.6 Dashboard
             </span>
           </div>
         </div>
 
         {user && (
           <div className="flex flex-wrap items-center gap-2">
-            <nav className="flex gap-1.5">
+            <nav className="flex flex-wrap gap-1.5">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;

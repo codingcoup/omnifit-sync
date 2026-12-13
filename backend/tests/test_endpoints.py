@@ -160,3 +160,40 @@ def test_week4_secured_upload_endpoints_enforce_jwt():
     assert auth_upload.status_code == 200
     assert auth_upload.json()["status"] == "success"
 
+
+
+def test_week6_dashboard_metrics_and_drilldown():
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={"email": "dash.athlete@omnifitsync.com", "password": "DashUser#2026", "role": "ATHLETE"},
+    )
+    if reg.status_code == 201:
+        token_code = reg.json()["verification_token_preview"]
+        client.post(
+            "/api/v1/auth/verify-email",
+            json={"email": "dash.athlete@omnifitsync.com", "token": token_code},
+        )
+
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"email": "dash.athlete@omnifitsync.com", "password": "DashUser#2026"},
+    )
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    seed_res = client.post("/api/v1/dashboard/seed-demo", headers=headers)
+    assert seed_res.status_code == 201
+
+    for win in ("7d", "30d", "12m"):
+        res = client.get(f"/api/v1/dashboard/metrics?window={win}", headers=headers)
+        assert res.status_code == 200
+        body = res.json()
+        assert body["window"] == win
+        assert len(body["series"]) > 0
+        assert len(body["alerts"]) == 3
+
+    acts = client.get("/api/v1/ingest/activities", headers=headers).json()["activities"]
+    assert len(acts) > 0
+    drill = client.get(f"/api/v1/dashboard/activities/{acts[0]['id']}/biometrics", headers=headers)
+    assert drill.status_code == 200
+    assert len(drill.json()["points"]) > 0
