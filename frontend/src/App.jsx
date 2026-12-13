@@ -6,6 +6,7 @@ import FileDropzone from "./components/FileDropzone";
 import ManualEntryForm from "./components/ManualEntryForm";
 import AthleteProfileCard from "./components/AthleteProfileCard";
 import NormalizedActivityTable from "./components/NormalizedActivityTable";
+import ConnectDevicesPanel from "./components/ConnectDevicesPanel";
 import AthleteDashboard from "./pages/AthleteDashboard";
 
 export default function App() {
@@ -37,7 +38,11 @@ export default function App() {
 
   useEffect(() => {
     if (user) {
-      fetchActivities();
+      // Automatically pull fresh data from any connected devices (>15m old), then load feed
+      apiClient
+        .post("/api/v1/devices/auto-sync-all")
+        .catch(() => {})
+        .finally(() => fetchActivities());
     }
   }, [user, fetchActivities]);
 
@@ -64,6 +69,8 @@ export default function App() {
           <AuthGate onAuthenticated={setUser} />
         ) : activeTab === "dashboard" ? (
           <AthleteDashboard activities={activities} onDataSeeded={fetchActivities} />
+        ) : activeTab === "devices" ? (
+          <ConnectDevicesPanel onSyncComplete={fetchActivities} />
         ) : activeTab === "profile" ? (
           <AthleteProfileCard user={user} onProfileUpdated={setUser} />
         ) : (

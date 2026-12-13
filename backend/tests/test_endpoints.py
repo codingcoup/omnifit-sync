@@ -197,3 +197,47 @@ def test_week6_dashboard_metrics_and_drilldown():
     drill = client.get(f"/api/v1/dashboard/activities/{acts[0]['id']}/biometrics", headers=headers)
     assert drill.status_code == 200
     assert len(drill.json()["points"]) > 0
+
+
+def test_connected_devices_hub_and_mobile_webhook():
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={"email": "devices.user@omnifitsync.com", "password": "DeviceUser#2026", "role": "ATHLETE"},
+    )
+    if reg.status_code == 201:
+        client.post(
+            "/api/v1/auth/verify-email",
+            json={"email": "devices.user@omnifitsync.com", "token": reg.json()["verification_token_preview"]},
+        )
+
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"email": "devices.user@omnifitsync.com", "password": "DeviceUser#2026"},
+    )
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    # Connect Oura Ring & Apple Watch
+    oura_conn = client.post("/api/v1/devices/OURA/connect", headers=headers)
+    assert oura_conn.status_code == 201
+    assert oura_conn.json()["status"] == "connected"
+
+    apple_conn = client.post("/api/v1/devices/APPLE/connect", headers=headers)
+    assert apple_conn.status_code == 201
+    webhook_path = apple_conn.json()["webhook_url"]
+
+    # Push live telemetry via the generated Apple iOS Shortcut webhook URL
+    wh_res = client.post(
+        webhook_path,
+        json={
+            "activity_type": "Run",
+            "duration_minutes": 32.0,
+            "active_calories_kcal": 340.0,
+            "avg_heart_rate_bpm": 151.0,
+        },
+    )
+    assert wh_res.status_code == 201
+    assert wh_res.json()["provider"] == "APPLE"
+
+    listing = client.get("/api/v1/devices", headers=headers).json()["devices"]
+    connected = [d["provider"] for d in listing if d["is_connected"]]
+    assert "OURA" in connected and "APPLE" in connected

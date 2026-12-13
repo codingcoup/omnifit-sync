@@ -1,10 +1,11 @@
 ﻿import React from "react";
-import { Activity, BarChart3, LogOut, ShieldCheck, UploadCloud, UserCheck } from "lucide-react";
+import { Activity, BarChart3, LogOut, ShieldCheck, UploadCloud, UserCheck, Watch } from "lucide-react";
 
 export default function Navbar({ activeTab, onSelectTab, user, onLogout }) {
   const navItems = [
     { id: "dashboard", label: "Athlete Dashboard", icon: BarChart3 },
-    { id: "sync", label: "Data Sync & Upload", icon: UploadCloud },
+    { id: "devices", label: "Connect Device", icon: Watch },
+    { id: "sync", label: "File & Manual Sync", icon: UploadCloud },
     { id: "profile", label: "Athlete Profile (FR3)", icon: UserCheck },
   ];
 
@@ -18,7 +19,7 @@ export default function Navbar({ activeTab, onSelectTab, user, onLogout }) {
           <div>
             <span className="text-lg font-bold tracking-tight text-white">OmniFit Sync</span>
             <span className="ml-2 rounded bg-emerald-500/20 px-2 py-0.5 text-xs font-medium text-emerald-300">
-              v0.6 Dashboard
+              v0.7 Live Sync
             </span>
           </div>
         </div>

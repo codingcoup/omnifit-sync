@@ -6,6 +6,10 @@ const BADGE_COLORS = {
   GARMIN_FIT: "bg-sky-500/15 text-sky-300 border-sky-500/30",
   SPATIAL_GPX: "bg-amber-500/15 text-amber-300 border-amber-500/30",
   MANUAL_LOG: "bg-purple-500/15 text-purple-300 border-purple-500/30",
+  OURA_API: "bg-teal-500/15 text-teal-300 border-teal-500/30",
+  GARMIN_CLOUD: "bg-cyan-500/15 text-cyan-300 border-cyan-500/30",
+  APPLE_WEBHOOK: "bg-pink-500/15 text-pink-300 border-pink-500/30",
+  SAMSUNG_HEALTH: "bg-indigo-500/15 text-indigo-300 border-indigo-500/30",
 };
 
 export default function NormalizedActivityTable({ activities, onRefresh, loading }) {
@@ -87,3 +91,4 @@ export default function NormalizedActivityTable({ activities, onRefresh, loading
     </div>
   );
 }
+

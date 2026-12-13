@@ -22,6 +22,8 @@
     container_name: omnifit_api
     ports:
       - "8000:8080"
+    env_file:
+      - .env
     environment:
       DATABASE_URL: postgresql://omnifit_user:omnifit_dev_password@db:5432/omnifit_sync
       SEED_DEV_USER: "true"
