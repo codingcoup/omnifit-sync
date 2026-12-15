@@ -135,3 +135,15 @@ class BiometricPoint(Base):
     instant_calories_kcal = Column(Float, nullable=True)
 
     activity = relationship("Activity", back_populates="biometrics")
+
+
+class CoachingComment(Base):
+    """Stores up to 500-character Coach feedback notes pinned to an Athlete date block (FR18)."""
+    __tablename__ = "coaching_comments"
+
+    id = Column(Integer, primary_key=True, index=True)
+    coach_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    athlete_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    target_date = Column(String(10), nullable=False, index=True)
+    comment_text = Column(String(500), nullable=False)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))

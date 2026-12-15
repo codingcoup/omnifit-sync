@@ -241,3 +241,86 @@ def test_connected_devices_hub_and_mobile_webhook():
     listing = client.get("/api/v1/devices", headers=headers).json()["devices"]
     connected = [d["provider"] for d in listing if d["is_connected"]]
     assert "OURA" in connected and "APPLE" in connected
+
+
+def test_week7_coach_corner_rbac_and_gcs_backup():
+    from app.services.gcs_backup import archive_raw_telemetry_file
+
+    # Verify GCS pre-parse backup fallback generates deterministic URI and saves raw bytes
+    backup_uri = archive_raw_telemetry_file(1, "week7_ride.fit", b"\x0e\x10FIT_RAW_BYTES")
+    assert "omnifit-raw-backup" in backup_uri
+
+    # Register & verify Athlete + Coach accounts
+    for email, pw, role in [
+        ("athlete.w7@omnifitsync.com", "AthleteW7#2026", "ATHLETE"),
+        ("coach.w7@omnifitsync.com", "CoachW7#2026", "COACH"),
+    ]:
+        r = client.post("/api/v1/auth/register", json={"email": email, "password": pw, "role": role})
+        if r.status_code == 201:
+            client.post(
+                "/api/v1/auth/verify-email",
+                json={"email": email, "token": r.json()["verification_token_preview"]},
+            )
+
+    ath_tok = client.post(
+        "/api/v1/auth/login",
+        json={"email": "athlete.w7@omnifitsync.com", "password": "AthleteW7#2026"},
+    ).json()["access_token"]
+    coach_tok = client.post(
+        "/api/v1/auth/login",
+        json={"email": "coach.w7@omnifitsync.com", "password": "CoachW7#2026"},
+    ).json()["access_token"]
+
+    ath_headers = {"Authorization": f"Bearer {ath_tok}"}
+    coach_headers = {"Authorization": f"Bearer {coach_tok}"}
+
+    # FR15: Coach sends linkage request; pre-approval read must be blocked with 403 (TC-05)
+    req = client.post(
+        "/api/v1/coach/link-request",
+        json={"athlete_email": "athlete.w7@omnifitsync.com"},
+        headers=coach_headers,
+    )
+    assert req.status_code == 201
+    link_id = req.json()["link_id"]
+    athlete_id = req.json()["athlete_id"]
+
+    denied = client.get(f"/api/v1/coach/clients/{athlete_id}/dashboard", headers=coach_headers)
+    assert denied.status_code == 403
+
+    # FR16: Athlete approves linkage request
+    appr = client.post(
+        f"/api/v1/coach/requests/{link_id}/respond",
+        json={"approve": True},
+        headers=ath_headers,
+    )
+    assert appr.status_code == 200 and appr.json()["is_approved"] is True
+
+    # FR14, FR17, FR18, FR19: Coach views roster, updates target calories (600 -> 800), posts 500-char note
+    roster = client.get("/api/v1/coach/clients?search=athlete.w7", headers=coach_headers)
+    assert roster.status_code == 200 and len(roster.json()["clients"]) == 1
+
+    cal = client.patch(
+        f"/api/v1/coach/clients/{athlete_id}/target-calories",
+        json={"target_daily_active_calories": 800},
+        headers=coach_headers,
+    )
+    assert cal.status_code == 200 and cal.json()["target_daily_active_calories"] == 800
+
+    note = client.post(
+        f"/api/v1/coach/clients/{athlete_id}/comments",
+        json={"target_date": "2026-12-15", "comment_text": "Great aerobic consistency—raising target to 800 kcal!"},
+        headers=coach_headers,
+    )
+    assert note.status_code == 201
+
+    dash = client.get(f"/api/v1/coach/clients/{athlete_id}/dashboard", headers=coach_headers)
+    assert dash.status_code == 200 and dash.json()["target_daily_active_calories"] == 800
+
+    # FR16: Athlete revokes access; Coach is immediately blocked again (403)
+    rev = client.post(
+        f"/api/v1/coach/requests/{link_id}/respond",
+        json={"approve": False},
+        headers=ath_headers,
+    )
+    assert rev.status_code == 200 and rev.json()["is_approved"] is False
+    assert client.get(f"/api/v1/coach/clients/{athlete_id}/dashboard", headers=coach_headers).status_code == 403

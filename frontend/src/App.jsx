@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useState } from "react";
+﻿import React, { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import apiClient from "./api/client";
 import Navbar from "./components/Navbar";
 import AuthGate from "./components/AuthGate";
@@ -6,8 +6,10 @@ import FileDropzone from "./components/FileDropzone";
 import ManualEntryForm from "./components/ManualEntryForm";
 import AthleteProfileCard from "./components/AthleteProfileCard";
 import NormalizedActivityTable from "./components/NormalizedActivityTable";
-import ConnectDevicesPanel from "./components/ConnectDevicesPanel";
-import AthleteDashboard from "./pages/AthleteDashboard";
+
+const AthleteDashboard = lazy(() => import("./pages/AthleteDashboard"));
+const ConnectDevicesPanel = lazy(() => import("./components/ConnectDevicesPanel"));
+const CoachCornerPortal = lazy(() => import("./pages/CoachCornerPortal"));
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -38,7 +40,6 @@ export default function App() {
 
   useEffect(() => {
     if (user) {
-      // Automatically pull fresh data from any connected devices (>15m old), then load feed
       apiClient
         .post("/api/v1/devices/auto-sync-all")
         .catch(() => {})
@@ -67,42 +68,54 @@ export default function App() {
       <main className="mx-auto max-w-6xl px-4 py-8">
         {!user ? (
           <AuthGate onAuthenticated={setUser} />
-        ) : activeTab === "dashboard" ? (
-          <AthleteDashboard activities={activities} onDataSeeded={fetchActivities} />
-        ) : activeTab === "devices" ? (
-          <ConnectDevicesPanel onSyncComplete={fetchActivities} />
-        ) : activeTab === "profile" ? (
-          <AthleteProfileCard user={user} onProfileUpdated={setUser} />
         ) : (
-          <div className="space-y-6">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-                <p className="text-xs text-slate-400">Normalized Sessions</p>
-                <p className="mt-1 text-2xl font-bold text-white">{activities.length}</p>
+          <Suspense
+            fallback={
+              <div className="rounded-2xl border border-slate-800 bg-slate-900 p-10 text-center text-xs text-slate-400">
+                Loading module...
               </div>
-              <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-                <p className="text-xs text-slate-400">Cumulative Active Calories</p>
-                <p className="mt-1 text-2xl font-bold text-emerald-400">
-                  {totalCalories.toFixed(0)}{" "}
-                  <span className="text-sm font-normal text-slate-400">
-                    / {user.target_daily_active_calories} kcal daily goal
-                  </span>
-                </p>
-              </div>
-              <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-                <p className="text-xs text-slate-400">Harmonized Source Formats</p>
-                <p className="mt-1 text-2xl font-bold text-sky-400">{ecosystemsCount} Ecosystems</p>
-              </div>
-            </div>
+            }
+          >
+            {activeTab === "dashboard" ? (
+              <AthleteDashboard activities={activities} onDataSeeded={fetchActivities} />
+            ) : activeTab === "devices" ? (
+              <ConnectDevicesPanel onSyncComplete={fetchActivities} />
+            ) : activeTab === "coach" ? (
+              <CoachCornerPortal />
+            ) : activeTab === "profile" ? (
+              <AthleteProfileCard user={user} onProfileUpdated={setUser} />
+            ) : (
+              <div className="space-y-6">
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+                    <p className="text-xs text-slate-400">Normalized Sessions</p>
+                    <p className="mt-1 text-2xl font-bold text-white">{activities.length}</p>
+                  </div>
+                  <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+                    <p className="text-xs text-slate-400">Cumulative Active Calories</p>
+                    <p className="mt-1 text-2xl font-bold text-emerald-400">
+                      {totalCalories.toFixed(0)}{" "}
+                      <span className="text-sm font-normal text-slate-400">
+                        / {user.target_daily_active_calories} kcal daily goal
+                      </span>
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+                    <p className="text-xs text-slate-400">Harmonized Source Formats</p>
+                    <p className="mt-1 text-2xl font-bold text-sky-400">{ecosystemsCount} Ecosystems</p>
+                  </div>
+                </div>
 
-            <FileDropzone onSyncComplete={fetchActivities} />
-            <ManualEntryForm userId={user.id} onSyncComplete={fetchActivities} />
-            <NormalizedActivityTable
-              activities={activities}
-              onRefresh={fetchActivities}
-              loading={loadingFeed}
-            />
-          </div>
+                <FileDropzone onSyncComplete={fetchActivities} />
+                <ManualEntryForm userId={user.id} onSyncComplete={fetchActivities} />
+                <NormalizedActivityTable
+                  activities={activities}
+                  onRefresh={fetchActivities}
+                  loading={loadingFeed}
+                />
+              </div>
+            )}
+          </Suspense>
         )}
       </main>
     </div>
